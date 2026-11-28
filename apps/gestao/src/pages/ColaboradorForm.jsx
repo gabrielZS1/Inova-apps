@@ -5,7 +5,7 @@ import { Input, Select, Textarea, Button } from '../components/ui'
 import { useToast } from '../components/toast'
 
 export const vazioColab = {
-  nome: '', cpf: '', funcao: '', salario: '', tipo_salario: 'mensal', telefone: '', email: '', contato_emergencia: '', contato_emergencia_tel: '',
+  nome: '', cpf: '', funcao: '', salario: '', tipo_salario: 'mensal', periodicidade_pagamento: 'mensal', chave_pix: '', telefone: '', email: '', contato_emergencia: '', contato_emergencia_tel: '',
   cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '', data_admissao: '', ativo: true, observacoes: '',
 }
 
@@ -91,11 +91,17 @@ export default function ColaboradorForm({ colaborador, completo = true, onSaved,
         </Field2>
         <Input label="Data de admissão" type="date" value={f.data_admissao} onChange={set('data_admissao')} />
         <Input label="Salário (R$)" type="number" step="0.01" min="0" value={f.salario} onChange={set('salario')} />
-        <Select label="Tipo de pagamento" value={f.tipo_salario} onChange={set('tipo_salario')}>
-          <option value="mensal">Mensal</option>
+        <Select label="O salário é" value={f.tipo_salario} onChange={set('tipo_salario')}>
+          <option value="mensal">Por mês (valor fixo)</option>
           <option value="diaria">Por diária</option>
           <option value="hora">Por hora</option>
         </Select>
+        <Select label="Recebe" value={f.periodicidade_pagamento} onChange={set('periodicidade_pagamento')} hint={f.tipo_salario === 'mensal' && f.periodicidade_pagamento === 'quinzenal' ? 'Metade do salário em cada quinzena' : undefined}>
+          <option value="mensal">Por mês</option>
+          <option value="quinzenal">Por quinzena (dia 15 e fim do mês)</option>
+          <option value="semanal">Por semana</option>
+        </Select>
+        <Input label="Chave Pix" maxLength={80} placeholder="CPF, celular, e-mail ou aleatória" value={f.chave_pix} onChange={set('chave_pix')} />
         {completo && colaborador?.id && (
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <input type="checkbox" checked={f.ativo} onChange={(e) => setF((s) => ({ ...s, ativo: e.target.checked }))} className="size-4 accent-brand-500" />

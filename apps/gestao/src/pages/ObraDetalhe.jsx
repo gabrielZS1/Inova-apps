@@ -177,7 +177,8 @@ function Lembretes({ obra, reload }) {
 
   const alternar = async (l) => {
     try {
-      check(await supabase.from('obra_lembretes').update({ concluido: !l.concluido, concluido_em: l.concluido ? null : new Date().toISOString() }).eq('id', l.id))
+      const status = l.tipo === 'material' ? { status_material: l.concluido ? 'pendente' : 'entregue' } : {}
+      check(await supabase.from('obra_lembretes').update({ concluido: !l.concluido, concluido_em: l.concluido ? null : new Date().toISOString(), ...status }).eq('id', l.id))
       reload()
     } catch (err) {
       toast(err.message, 'erro')

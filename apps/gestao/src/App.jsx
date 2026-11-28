@@ -14,6 +14,10 @@ import Clientes from './pages/Clientes'
 import Fornecedores from './pages/Fornecedores'
 import Agenda from './pages/Agenda'
 import Mais from './pages/Mais'
+import Estoque from './pages/Estoque'
+import Orcamentos from './pages/Orcamentos'
+import Financeiro from './pages/Financeiro'
+import Pagamentos from './pages/Pagamentos'
 
 export default function App() {
   const { session, isAdmin, loading } = useAuth()
@@ -46,6 +50,10 @@ export default function App() {
         <Route path="fornecedores" element={<Fornecedores />} />
         <Route path="agenda" element={<Agenda />} />
         <Route path="mais" element={<Mais />} />
+        <Route path="estoque" element={<Estoque />} />
+        <Route path="orcamentos" element={<Orcamentos />} />
+        <Route path="financeiro" element={<Financeiro />} />
+        <Route path="pagamentos" element={<Pagamentos />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
