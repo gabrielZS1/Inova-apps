@@ -25,6 +25,11 @@ export default function ObraForm({ open, onClose, obra, onSaved }) {
   const { data: clientes } = useData(async () => check(await supabase.from('clientes').select('id, nome').order('nome')), [])
 
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
+  // coordenadas: só números, sinal de menos e ponto (vírgula vira ponto)
+  const setCoord = (k) => (e) => {
+    const v = e.target.value.replace(',', '.').replace(/[^\d.-]/g, '').replace(/(?!^)-/g, '').replace(/(\..*)\./g, '$1')
+    setF((s) => ({ ...s, [k]: v }))
+  }
 
   const minhaLocalizacao = () => {
     if (!navigator.geolocation) return toast('Este aparelho não tem GPS disponível', 'erro')
@@ -136,7 +141,7 @@ export default function ObraForm({ open, onClose, obra, onSaved }) {
             Usado pelo app de ponto para conferir se o funcionário está mesmo na obra.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Endereço" value={f.endereco} onChange={set('endereco')} placeholder="Rua, número, bairro, cidade" className="sm:col-span-2" />
+            <Input label="Endereço" maxLength={200} value={f.endereco} onChange={set('endereco')} placeholder="Rua, número, bairro, cidade" className="sm:col-span-2" />
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <Button type="button" variant="secondary" size="sm" onClick={buscarEndereco} disabled={buscando}>
                 <Search className="size-4" /> Achar pelo endereço
@@ -155,9 +160,9 @@ export default function ObraForm({ open, onClose, obra, onSaved }) {
                 </a>
               )}
             </div>
-            <Input label="Latitude" value={f.lat} onChange={set('lat')} inputMode="decimal" />
-            <Input label="Longitude" value={f.lng} onChange={set('lng')} inputMode="decimal" />
-            <Input label="Raio permitido (metros)" type="number" min="30" value={f.raio_m} onChange={set('raio_m')} hint="Padrão: 200 m" />
+            <Input label="Latitude" maxLength={12} placeholder="-23.550500" value={f.lat} onChange={setCoord('lat')} inputMode="decimal" />
+            <Input label="Longitude" maxLength={12} placeholder="-46.633900" value={f.lng} onChange={setCoord('lng')} inputMode="decimal" />
+            <Input label="Raio permitido (metros)" type="number" min="30" max="5000" value={f.raio_m} onChange={set('raio_m')} hint="Padrão: 200 m" />
           </div>
         </fieldset>
       </form>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase, traduzErro } from '../lib/supabase'
 import { Button, Input } from '../components/ui'
+import { BannerInstalar } from '../components/Instalar'
 
 export default function Login() {
   const [modo, setModo] = useState('entrar')
@@ -66,6 +67,8 @@ export default function Login() {
               {modo === 'entrar' ? 'Entrar' : 'Criar conta'}
             </Button>
           </div>
+
+          <BannerInstalar titulo="Instale o Inova Gestão" texto="Abra direto da tela inicial ou da área de trabalho." className="mt-6" />
 
           <p className="mt-6 text-center text-sm text-sand-500">
             {modo === 'entrar' ? 'Primeiro acesso? ' : 'Já tem conta? '}

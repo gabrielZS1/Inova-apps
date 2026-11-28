@@ -3,6 +3,7 @@ import { LogOut, MapPin, PackageX, WifiOff, Loader2, CheckCircle2, AlertTriangle
 import {
   carregar, registrar, sincronizar, getFila, reportarFalta, pegarLocalizacao, distancia, logout, SessaoInvalida, SemInternet,
 } from './lib/api'
+import { BannerInstalar } from './components/Instalar'
 
 const TZ = 'America/Sao_Paulo'
 const hora = (d) => new Date(d).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
@@ -123,6 +124,8 @@ export default function Home({ sessao, onSair }) {
             <CloudUpload className="size-4 shrink-0" /> {fila} marcação(ões) esperando internet para enviar.
           </div>
         )}
+
+        <BannerInstalar titulo="Coloque o ponto na tela inicial" texto="Abre com um toque, igual a um aplicativo." />
 
         <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-sand-200">
           {!dados && !erro ? (
@@ -338,9 +341,9 @@ function FaltaMaterial({ obras, obraInicial, onFechar }) {
                 ))}
               </select>
             )}
-            <input autoFocus required value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Material (ex.: cimento, areia, prego 17x21)" className={campo} />
-            <input value={quantidade} onChange={(e) => setQuantidade(e.target.value)} placeholder="Quantidade (ex.: 10 sacos)" className={campo} />
-            <textarea value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Observação (opcional)" rows={2} className={campo} />
+            <input autoFocus required maxLength={150} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Material (ex.: cimento, areia, prego 17x21)" className={campo} />
+            <input maxLength={50} value={quantidade} onChange={(e) => setQuantidade(e.target.value)} placeholder="Quantidade (ex.: 10 sacos)" className={campo} />
+            <textarea maxLength={500} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Observação (opcional)" rows={2} className={campo} />
             {erro && <p className="text-sm font-medium text-red-600">{erro}</p>}
             <button disabled={estado === 'enviando'} className="mt-1 flex h-14 items-center justify-center gap-2 rounded-xl bg-brand-500 text-lg font-semibold text-white active:bg-brand-600 disabled:opacity-60">
               {estado === 'enviando' && <Loader2 className="size-5 animate-spin" />}

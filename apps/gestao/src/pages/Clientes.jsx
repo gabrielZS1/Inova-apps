@@ -3,7 +3,7 @@ import { Plus, Contact, Search, Phone, Mail, Pencil, Trash2, HardHat } from 'luc
 import { Link } from 'react-router'
 import { supabase, check } from '../lib/supabase'
 import { useData } from '../lib/useData'
-import { telefone as fmtTel } from '../lib/format'
+import { telefone as fmtTel, documento as fmtDoc, validaCpf, validaCnpj } from '../lib/format'
 import { PageHeader, Button, Card, Loading, ErrorBox, Empty, Modal, Input, Select, Textarea, Avatar } from '../components/ui'
 import { useToast } from '../components/toast'
 
@@ -117,8 +117,16 @@ function ClienteModal({ cliente, onClose, onSaved }) {
   const [salvando, setSalvando] = useState(false)
   const set = (k, fmt) => (e) => setF((s) => ({ ...s, [k]: fmt ? fmt(e.target.value) : e.target.value }))
 
+  const digitosDoc = f.documento.replace(/\D/g, '').length
+  const docCompleto = digitosDoc === (f.tipo === 'PJ' ? 14 : 11)
+  const docInvalido = docCompleto && !(f.tipo === 'PJ' ? validaCnpj(f.documento) : validaCpf(f.documento))
+
   const salvar = async (e) => {
     e.preventDefault()
+    if (digitosDoc && !docCompleto) return toast(`${f.tipo === 'PJ' ? 'CNPJ' : 'CPF'} incompleto`, 'erro')
+    if (docInvalido) return toast(`${f.tipo === 'PJ' ? 'CNPJ' : 'CPF'} inválido. Confira os números.`, 'erro')
+    const tel = f.telefone.replace(/\D/g, '').length
+    if (tel && tel < 10) return toast('Telefone incompleto (DDD + número)', 'erro')
     setSalvando(true)
     try {
       if (cliente.id) check(await supabase.from('clientes').update(f).eq('id', cliente.id))
@@ -150,14 +158,22 @@ function ClienteModal({ cliente, onClose, onSaved }) {
     >
       <form id="cliente-form" onSubmit={salvar} className="grid gap-4 sm:grid-cols-2">
         <Input label="Nome / Razão social" required value={f.nome} onChange={set('nome')} className="sm:col-span-2" />
-        <Select label="Tipo" value={f.tipo} onChange={set('tipo')}>
+        <Select label="Tipo" value={f.tipo} onChange={(e) => setF((s) => ({ ...s, tipo: e.target.value, documento: fmtDoc(s.documento, e.target.value) }))}>
           <option value="PF">Pessoa física</option>
           <option value="PJ">Empresa</option>
         </Select>
-        <Input label={f.tipo === 'PJ' ? 'CNPJ' : 'CPF'} value={f.documento} onChange={set('documento')} />
-        <Input label="Telefone / WhatsApp" inputMode="tel" value={f.telefone} onChange={set('telefone', fmtTel)} />
-        <Input label="E-mail" type="email" value={f.email} onChange={set('email')} />
-        <Input label="Endereço" value={f.endereco} onChange={set('endereco')} className="sm:col-span-2" />
+        <Input
+          label={f.tipo === 'PJ' ? 'CNPJ' : 'CPF'}
+          inputMode="numeric"
+          maxLength={f.tipo === 'PJ' ? 18 : 14}
+          placeholder={f.tipo === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
+          value={f.documento}
+          onChange={(e) => setF((s) => ({ ...s, documento: fmtDoc(e.target.value, s.tipo) }))}
+          error={docInvalido ? `${f.tipo === 'PJ' ? 'CNPJ' : 'CPF'} inválido` : undefined}
+        />
+        <Input label="Telefone / WhatsApp" type="tel" inputMode="tel" maxLength={15} placeholder="(00) 00000-0000" value={f.telefone} onChange={set('telefone', fmtTel)} />
+        <Input label="E-mail" type="email" maxLength={120} placeholder="nome@email.com" value={f.email} onChange={set('email')} />
+        <Input label="Endereço" maxLength={200} value={f.endereco} onChange={set('endereco')} className="sm:col-span-2" />
         <Textarea label="Observações" value={f.observacoes} onChange={set('observacoes')} className="sm:col-span-2" />
       </form>
     </Modal>

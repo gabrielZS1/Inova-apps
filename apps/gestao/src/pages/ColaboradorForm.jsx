@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { supabase, check } from '../lib/supabase'
-import { cpf as fmtCpf, telefone as fmtTel, cep as fmtCep } from '../lib/format'
+import { cpf as fmtCpf, telefone as fmtTel, cep as fmtCep, validaCpf } from '../lib/format'
 import { Input, Select, Textarea, Button } from '../components/ui'
 import { useToast } from '../components/toast'
 
 export const vazioColab = {
-  nome: '', cpf: '', funcao: '', salario: '', tipo_salario: 'mensal', telefone: '', email: '', contato_emergencia: '',
+  nome: '', cpf: '', funcao: '', salario: '', tipo_salario: 'mensal', telefone: '', email: '', contato_emergencia: '', contato_emergencia_tel: '',
   cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '', data_admissao: '', ativo: true, observacoes: '',
 }
 
@@ -35,7 +35,12 @@ export default function ColaboradorForm({ colaborador, completo = true, onSaved,
 
   const salvar = async (e) => {
     e.preventDefault()
-    if (f.cpf.replace(/\D/g, '').length !== 11) return toast('CPF precisa ter 11 números', 'erro')
+    if (!validaCpf(f.cpf)) return toast('CPF inválido. Confira os números.', 'erro')
+    for (const [campo, nome] of [['telefone', 'Telefone'], ['contato_emergencia_tel', 'Telefone de emergência']]) {
+      const n = f[campo].replace(/\D/g, '').length
+      if (n && n < 10) return toast(`${nome} incompleto (DDD + número)`, 'erro')
+    }
+    if (f.cep && f.cep.replace(/\D/g, '').length !== 8) return toast('CEP incompleto', 'erro')
     setSalvando(true)
     const payload = { ...f, salario: f.salario === '' ? null : Number(f.salario), data_admissao: f.data_admissao || null }
     try {
@@ -54,19 +59,30 @@ export default function ColaboradorForm({ colaborador, completo = true, onSaved,
     <form onSubmit={salvar} className="flex flex-col gap-6">
       <Secao titulo="Dados pessoais">
         <Input label="Nome completo" required value={f.nome} onChange={set('nome')} className="sm:col-span-2" />
-        <Input label="CPF" required inputMode="numeric" value={f.cpf} onChange={set('cpf', fmtCpf)} hint="Usado para entrar no app de ponto" />
-        <Input label="Telefone / WhatsApp" inputMode="tel" value={f.telefone} onChange={set('telefone', fmtTel)} />
+        <Input
+          label="CPF"
+          required
+          inputMode="numeric"
+          maxLength={14}
+          placeholder="000.000.000-00"
+          value={f.cpf}
+          onChange={set('cpf', fmtCpf)}
+          error={f.cpf.replace(/\D/g, '').length === 11 && !validaCpf(f.cpf) ? 'CPF inválido' : undefined}
+          hint="Usado para entrar no app de ponto"
+        />
+        <Input label="Telefone / WhatsApp" type="tel" inputMode="tel" maxLength={15} placeholder="(00) 00000-0000" value={f.telefone} onChange={set('telefone', fmtTel)} />
         {completo && (
           <>
-            <Input label="E-mail" type="email" value={f.email} onChange={set('email')} />
-            <Input label="Contato de emergência" placeholder="Nome e telefone" value={f.contato_emergencia} onChange={set('contato_emergencia')} />
+            <Input label="E-mail" type="email" maxLength={120} placeholder="nome@email.com" value={f.email} onChange={set('email')} className="sm:col-span-2" />
+            <Input label="Contato de emergência" placeholder="Nome (ex.: Maria — esposa)" maxLength={80} value={f.contato_emergencia} onChange={set('contato_emergencia')} />
+            <Input label="Telefone de emergência" type="tel" inputMode="tel" maxLength={15} placeholder="(00) 00000-0000" value={f.contato_emergencia_tel} onChange={set('contato_emergencia_tel', fmtTel)} />
           </>
         )}
       </Secao>
 
       <Secao titulo="Trabalho">
         <Field2 label="Função">
-          <input list="funcoes" value={f.funcao} onChange={set('funcao')} className="h-10 w-full rounded-lg border border-sand-300 bg-white px-3 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20" placeholder="Ex.: Pedreiro" />
+          <input list="funcoes" maxLength={60} value={f.funcao} onChange={set('funcao')} className="h-10 w-full rounded-lg border border-sand-300 bg-white px-3 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20" placeholder="Ex.: Pedreiro" />
           <datalist id="funcoes">
             {FUNCOES.map((x) => (
               <option key={x} value={x} />
@@ -90,14 +106,14 @@ export default function ColaboradorForm({ colaborador, completo = true, onSaved,
 
       {completo && (
         <Secao titulo="Endereço">
-          <Input label="CEP" inputMode="numeric" value={f.cep} onChange={(e) => { const v = fmtCep(e.target.value); setF((s) => ({ ...s, cep: v })); buscarCep(v) }} hint="Preenche o resto sozinho" />
-          <Input label="Rua" value={f.logradouro} onChange={set('logradouro')} />
-          <Input label="Número" value={f.numero} onChange={set('numero')} />
-          <Input label="Complemento" value={f.complemento} onChange={set('complemento')} />
-          <Input label="Bairro" value={f.bairro} onChange={set('bairro')} />
+          <Input label="CEP" inputMode="numeric" maxLength={9} placeholder="00000-000" value={f.cep} onChange={(e) => { const v = fmtCep(e.target.value); setF((s) => ({ ...s, cep: v })); buscarCep(v) }} hint="Preenche o resto sozinho" />
+          <Input label="Rua" maxLength={120} value={f.logradouro} onChange={set('logradouro')} />
+          <Input label="Número" maxLength={10} value={f.numero} onChange={set('numero')} />
+          <Input label="Complemento" maxLength={60} value={f.complemento} onChange={set('complemento')} />
+          <Input label="Bairro" maxLength={80} value={f.bairro} onChange={set('bairro')} />
           <div className="grid grid-cols-[1fr_5rem] gap-3">
-            <Input label="Cidade" value={f.cidade} onChange={set('cidade')} />
-            <Input label="UF" maxLength={2} value={f.uf} onChange={(e) => setF((s) => ({ ...s, uf: e.target.value.toUpperCase() }))} />
+            <Input label="Cidade" maxLength={80} value={f.cidade} onChange={set('cidade')} />
+            <Input label="UF" maxLength={2} placeholder="SP" value={f.uf} onChange={(e) => setF((s) => ({ ...s, uf: e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() }))} />
           </div>
           <Textarea label="Observações" value={f.observacoes} onChange={set('observacoes')} className="sm:col-span-2" />
         </Secao>

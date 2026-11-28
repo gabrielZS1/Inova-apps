@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
-import { LayoutDashboard, HardHat, Users, Clock, Contact, LogOut } from 'lucide-react'
+import { LayoutDashboard, HardHat, Users, Clock, Contact, LogOut, Download } from 'lucide-react'
+import { BotaoInstalar } from './Instalar'
 import { supabase } from '../lib/supabase'
 import { cx } from './ui'
 
@@ -41,9 +42,10 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <BotaoInstalar className="mx-3 flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100" />
         <button
           onClick={() => supabase.auth.signOut()}
-          className="m-3 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sand-500 hover:bg-sand-100 hover:text-sand-800"
+          className="m-3 mt-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sand-500 hover:bg-sand-100 hover:text-sand-800"
         >
           <LogOut className="size-[18px]" />
           Sair
@@ -56,9 +58,14 @@ export default function Layout() {
           <img src="/logo.png" alt="" className="size-8 mix-blend-multiply" />
           <span className="font-semibold tracking-wide text-brand-600">INOVA</span>
         </div>
-        <button onClick={() => supabase.auth.signOut()} className="rounded-md p-2 text-sand-500" aria-label="Sair">
-          <LogOut className="size-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <BotaoInstalar className="flex h-8 items-center gap-1.5 rounded-lg bg-brand-50 px-2.5 text-sm font-medium text-brand-700">
+            <Download className="size-4" /> Instalar
+          </BotaoInstalar>
+          <button onClick={() => supabase.auth.signOut()} className="rounded-md p-2 text-sand-500" aria-label="Sair">
+            <LogOut className="size-5" />
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">

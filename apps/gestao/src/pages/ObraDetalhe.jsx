@@ -217,7 +217,7 @@ function Lembretes({ obra, reload }) {
           />
           <div className="grid grid-cols-2 gap-3">
             {tipo === 'material' ? (
-              <Input label="Quantidade" placeholder="Ex.: 10 sacos" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+              <Input label="Quantidade" maxLength={50} placeholder="Ex.: 10 sacos" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
             ) : (
               <Input label="Prazo" type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
             )}

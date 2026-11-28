@@ -42,18 +42,22 @@ export function Field({ label, hint, error, children, className }) {
 const inputBase =
   'w-full rounded-lg border border-sand-300 bg-white px-3 text-sand-900 placeholder:text-sand-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:bg-sand-100'
 
-export function Input({ label, hint, error, className, ...props }) {
+const TIPOS_TEXTO = [undefined, 'text', 'email', 'tel', 'search', 'url', 'password']
+
+export function Input({ label, hint, error, className, maxLength, ...props }) {
+  // limite padrão para qualquer campo de texto
+  const limite = maxLength ?? (TIPOS_TEXTO.includes(props.type) ? 150 : undefined)
   return (
     <Field label={label} hint={hint} error={error} className={className}>
-      {(id) => <input id={id} className={cx(inputBase, 'h-10')} {...props} />}
+      {(id) => <input id={id} maxLength={limite} className={cx(inputBase, 'h-10', error && 'border-red-400')} {...props} />}
     </Field>
   )
 }
 
-export function Textarea({ label, hint, className, rows = 3, ...props }) {
+export function Textarea({ label, hint, className, rows = 3, maxLength = 2000, ...props }) {
   return (
     <Field label={label} hint={hint} className={className}>
-      {(id) => <textarea id={id} rows={rows} className={cx(inputBase, 'py-2 resize-y')} {...props} />}
+      {(id) => <textarea id={id} rows={rows} maxLength={maxLength} className={cx(inputBase, 'py-2 resize-y')} {...props} />}
     </Field>
   )
 }

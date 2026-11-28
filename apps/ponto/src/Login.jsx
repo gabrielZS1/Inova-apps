@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Delete, Loader2 } from 'lucide-react'
 import { login, SemInternet } from './lib/api'
+import { BannerInstalar } from './components/Instalar'
 
 const fmtCpf = (v) =>
   v.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
@@ -40,6 +41,7 @@ export default function Login({ onEntrar }) {
 
   return (
     <div className="flex h-full flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]">
+      <BannerInstalar titulo="Instale o Inova Ponto" texto="Abre com um toque, igual a um aplicativo." className="mb-6" />
       <img src="/logo.png" alt="Inova Empreiteira" className="mx-auto h-24 w-auto" />
       <p className="mt-2 text-center text-sm font-medium tracking-[0.2em] text-sand-500">PONTO</p>
 
