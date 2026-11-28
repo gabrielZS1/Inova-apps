@@ -53,7 +53,7 @@ export default function Obras() {
             </button>
           ))}
         </div>
-        <div className="relative min-w-48 flex-1 sm:max-w-xs">
+        <div className="relative w-full min-w-0 sm:w-auto sm:min-w-48 sm:max-w-xs sm:flex-1">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sand-400" />
           <input
             value={busca}

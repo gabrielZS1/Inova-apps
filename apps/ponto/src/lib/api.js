@@ -83,7 +83,32 @@ export async function carregar() {
 export const getFila = () => JSON.parse(localStorage.getItem(K_FILA) || '[]')
 const setFila = (f) => localStorage.setItem(K_FILA, JSON.stringify(f))
 
-export async function registrar({ obraId, tipo, pos }) {
+// ---------- selfies ----------
+const K_FOTOS = 'inova-ponto:fotos'
+const getFotos = () => JSON.parse(localStorage.getItem(K_FOTOS) || '[]')
+const setFotos = (f) => localStorage.setItem(K_FOTOS, JSON.stringify(f))
+
+/** Envia a selfie de uma marcação. Sem internet, guarda para mandar depois. */
+async function enviarSelfie(registroId, foto) {
+  const s = getSessao()
+  let res
+  try {
+    res = await supabase.functions.invoke('ponto-selfie', { body: { token: s.token, registro_id: registroId, foto } })
+  } catch {
+    res = { error: { name: 'FunctionsFetchError' } }
+  }
+  if (!res.error) return true
+  // falha de rede: tenta de novo depois. Outros erros (marcação inválida etc.): descarta.
+  if (res.error.name === 'FunctionsFetchError' || res.error.name === 'FunctionsRelayError') {
+    setFotos([...getFotos().filter((f) => f.registro_id !== registroId), { registro_id: registroId, foto }])
+  }
+  return false
+}
+
+/**
+ * Registra entrada/saída. foto = JPEG em base64 (ou null se a câmera não funcionou).
+ */
+export async function registrar({ obraId, tipo, pos, foto }) {
   const s = getSessao()
   const args = {
     p_token: s.token,
@@ -94,32 +119,48 @@ export async function registrar({ obraId, tipo, pos }) {
     p_precisao: pos?.precisao ?? null,
     p_horario_dispositivo: new Date().toISOString(),
     p_offline: false,
+    p_selfie: foto ? 'pendente' : 'sem_camera',
   }
+  let r
   try {
-    return { ...(await rpc('ponto_registrar', args)), pendente: false }
+    r = await rpc('ponto_registrar', args)
   } catch (e) {
     if (!(e instanceof SemInternet)) throw e
-    setFila([...getFila(), { ...args, p_offline: true }])
+    try {
+      setFila([...getFila(), { ...args, p_offline: true, _foto: foto || null }])
+    } catch {
+      // memória do navegador cheia: guarda sem a foto para não perder a marcação
+      setFila([...getFila(), { ...args, p_offline: true, p_selfie: 'sem_camera' }])
+    }
     return { tipo, registrado_em: args.p_horario_dispositivo, pendente: true }
   }
+  if (foto) await enviarSelfie(r.id, foto)
+  return { ...r, pendente: false }
 }
 
-/** Envia marcações guardadas sem internet. Retorna quantas foram enviadas. */
+/** Envia marcações (e selfies) guardadas sem internet. Retorna quantas marcações foram enviadas. */
 export async function sincronizar() {
   const fila = getFila()
-  if (!fila.length) return 0
   const resto = []
   let enviadas = 0
-  for (const item of fila) {
+  for (const { _foto, ...item } of fila) {
     try {
-      await rpc('ponto_registrar', item)
+      const r = await rpc('ponto_registrar', item)
       enviadas++
+      if (_foto) await enviarSelfie(r.id, _foto)
     } catch (e) {
-      if (e instanceof SemInternet) resto.push(item)
+      if (e instanceof SemInternet) resto.push({ ...item, _foto })
       // outros erros (ex.: saiu da obra): descarta para não travar a fila
     }
   }
   setFila(resto)
+
+  // selfies que ficaram para trás
+  const fotos = getFotos()
+  if (fotos.length) {
+    setFotos([])
+    for (const f of fotos) await enviarSelfie(f.registro_id, f.foto)
+  }
   return enviadas
 }
 

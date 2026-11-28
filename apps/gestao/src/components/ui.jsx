@@ -26,7 +26,7 @@ export function Field({ label, hint, error, children, className }) {
   const id = useId()
   const child = typeof children === 'function' ? children(id) : children
   return (
-    <div className={cx('flex flex-col gap-1.5', className)}>
+    <div className={cx('flex min-w-0 flex-col gap-1.5', className)}>
       {label && (
         <label htmlFor={id} className="text-sm font-medium text-sand-700">
           {label}
@@ -40,7 +40,7 @@ export function Field({ label, hint, error, children, className }) {
 }
 
 const inputBase =
-  'w-full rounded-lg border border-sand-300 bg-white px-3 text-sand-900 placeholder:text-sand-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:bg-sand-100'
+  'w-full min-w-0 rounded-lg border border-sand-300 bg-white px-3 text-sand-900 placeholder:text-sand-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none disabled:bg-sand-100'
 
 const TIPOS_TEXTO = [undefined, 'text', 'email', 'tel', 'search', 'url', 'password']
 
@@ -76,7 +76,7 @@ export function Select({ label, hint, className, children, ...props }) {
 
 export function Card({ className, children, ...props }) {
   return (
-    <div className={cx('rounded-xl border border-sand-200 bg-white', className)} {...props}>
+    <div className={cx('min-w-0 rounded-xl border border-sand-200 bg-white', className)} {...props}>
       {children}
     </div>
   )
@@ -100,7 +100,7 @@ export function Badge({ tone = 'neutral', children, className }) {
 
 export function PageHeader({ title, subtitle, actions, back }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3 [&>*]:min-w-0">
       <div className="min-w-0">
         {back}
         <h1 className="text-2xl font-semibold tracking-tight text-sand-900">{title}</h1>
@@ -197,8 +197,8 @@ export function Avatar({ nome, className }) {
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <div className="inline-flex gap-1 rounded-lg bg-sand-200/60 p-1">
+    <div className="mb-5">
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-sand-200/60 p-1">
         {tabs.map((t) => (
           <button
             key={t.value}

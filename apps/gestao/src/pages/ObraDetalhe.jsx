@@ -104,7 +104,7 @@ export default function ObraDetalhe() {
         value={aba}
         onChange={setAba}
         tabs={[
-          { value: 'lembretes', label: 'Lembretes e materiais', count: pendentes.length },
+          { value: 'lembretes', label: 'Lembretes', count: pendentes.length },
           { value: 'equipe', label: 'Equipe', count: obra.obra_equipe.length },
           { value: 'ponto', label: 'Ponto' },
         ]}
@@ -348,7 +348,7 @@ function Equipe({ obra, reload }) {
   return (
     <Card>
       <div className="flex flex-wrap items-end gap-2 border-b border-sand-200 p-4">
-        <Select label="Colocar na obra" value={sel} onChange={(e) => setSel(e.target.value)} className="min-w-56 flex-1">
+        <Select label="Colocar na obra" value={sel} onChange={(e) => setSel(e.target.value)} className="w-full sm:w-auto sm:min-w-56 sm:flex-1">
           <option value="">Escolha um colaborador…</option>
           {disponiveis.map((c) => (
             <option key={c.id} value={c.id}>

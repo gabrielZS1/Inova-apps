@@ -39,7 +39,7 @@ export default function Clientes() {
           </Button>
         }
       />
-      <div className="relative mb-5 max-w-xs">
+      <div className="relative mb-5 w-full sm:max-w-xs">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sand-400" />
         <input
           value={busca}

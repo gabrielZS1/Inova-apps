@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LogOut, LogOut as LogOutIcon, LogIn, MapPin, PackageX, WifiOff, Loader2, CheckCircle2, AlertTriangle, X, ChevronDown, CloudUpload } from 'lucide-react'
+import { LogOut, LogOut as LogOutIcon, LogIn, Camera, MapPin, PackageX, WifiOff, Loader2, CheckCircle2, AlertTriangle, X, ChevronDown, CloudUpload } from 'lucide-react'
 import {
   carregar, registrar, sincronizar, getFila, reportarFalta, pegarLocalizacao, distancia, logout, SessaoInvalida, SemInternet,
 } from './lib/api'
 import { BannerInstalar } from './components/Instalar'
+import Selfie from './components/Selfie'
 
 const TZ = 'America/Sao_Paulo'
 const hora = (d) => new Date(d).toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
@@ -21,6 +22,8 @@ export default function Home({ sessao, onSair }) {
   const [fila, setFila] = useState(getFila().length)
   const [confirmando, setConfirmando] = useState(false)
   const gpsRef = useRef(null)
+  const selfieRef = useRef(null)
+  const [camera, setCamera] = useState('carregando')
 
   const sair = useCallback(() => {
     logout()
@@ -82,8 +85,10 @@ export default function Home({ sessao, onSair }) {
     setConfirmando(true)
   }
 
-  const bater = async () => {
+  const bater = async (semFoto = false) => {
     if (!obra) return
+    const foto = semFoto ? null : selfieRef.current?.capturar()
+    if (!semFoto && !foto) return // câmera ainda não pronta
     setConfirmando(false)
     setBatendo(true)
     setResultado(null)
@@ -91,8 +96,8 @@ export default function Home({ sessao, onSair }) {
     gpsRef.current = null
     if (p) setPos(p)
     try {
-      const r = await registrar({ obraId: obra.id, tipo: proximo, pos: p })
-      setResultado({ ...r, semGps: !p })
+      const r = await registrar({ obraId: obra.id, tipo: proximo, pos: p, foto })
+      setResultado({ ...r, semGps: !p, semFoto: !foto })
       setFila(getFila().length)
       if (navigator.vibrate) navigator.vibrate(120)
       if (!r.pendente) await atualizar()
@@ -267,30 +272,52 @@ export default function Home({ sessao, onSair }) {
           <div
             role="alertdialog"
             aria-labelledby="confirma-titulo"
-            className="w-full rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-sm sm:rounded-3xl"
+            className="max-h-dvh w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-w-sm sm:rounded-3xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className={`mx-auto mb-4 grid size-16 place-items-center rounded-full ${proximo === 'entrada' ? 'bg-emerald-100 text-emerald-700' : 'bg-brand-100 text-brand-600'}`}>
-              {proximo === 'entrada' ? <LogIn className="size-8" /> : <LogOutIcon className="size-8" />}
-            </div>
-            <h2 id="confirma-titulo" className="text-center text-2xl font-bold">
+            <h2 id="confirma-titulo" className="flex items-center justify-center gap-2 text-center text-xl font-bold">
+              <span className={`grid size-9 shrink-0 place-items-center rounded-full ${proximo === 'entrada' ? 'bg-emerald-100 text-emerald-700' : 'bg-brand-100 text-brand-600'}`}>
+                {proximo === 'entrada' ? <LogIn className="size-5" /> : <LogOutIcon className="size-5" />}
+              </span>
               Deseja confirmar sua {proximo === 'entrada' ? 'entrada' : 'saída'}?
             </h2>
-            <div className="mt-4 rounded-2xl bg-sand-50 p-4 text-center">
-              <p className="text-4xl font-bold tabular">{agora.toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}</p>
-              <p className="mt-1 flex items-center justify-center gap-1.5 text-sand-600">
-                <MapPin className="size-4 text-brand-500" /> {obra.nome}
-              </p>
-              {longe && <p className="mt-2 text-sm font-medium text-amber-700">Atenção: você parece estar longe da obra.</p>}
+
+            <div className="mt-4">
+              <Selfie ref={selfieRef} onEstado={setCamera}>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2 pt-8 text-center text-white">
+                  <p className="text-2xl font-bold tabular">{agora.toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}</p>
+                  <p className="flex items-center justify-center gap-1 truncate text-sm">
+                    <MapPin className="size-3.5 shrink-0" /> {obra.nome}
+                  </p>
+                </div>
+              </Selfie>
+              {camera === 'pronta' && <p className="mt-2 text-center text-sm text-sand-500">Centralize o rosto no círculo</p>}
+              {longe && <p className="mt-2 text-center text-sm font-medium text-amber-700">Atenção: você parece estar longe da obra.</p>}
             </div>
-            <div className="mt-5 flex flex-col gap-2">
-              <button
-                autoFocus
-                onClick={bater}
-                className={`h-14 rounded-2xl text-lg font-bold text-white ${proximo === 'entrada' ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-brand-500 active:bg-brand-600'}`}
-              >
-                Sim, confirmar {proximo === 'entrada' ? 'entrada' : 'saída'}
-              </button>
+
+            <div className="mt-4 flex flex-col gap-2">
+              {camera === 'erro' ? (
+                <>
+                  <button onClick={() => selfieRef.current?.tentarDeNovo()} className="h-12 rounded-2xl bg-sand-800 font-semibold text-white active:bg-sand-900">
+                    Tentar abrir a câmera de novo
+                  </button>
+                  <button
+                    onClick={() => bater(true)}
+                    className={`h-14 rounded-2xl text-lg font-bold text-white ${proximo === 'entrada' ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-brand-500 active:bg-brand-600'}`}
+                  >
+                    Confirmar sem foto
+                  </button>
+                  <p className="text-center text-xs text-sand-500">A marcação sem foto aparece para o escritório conferir.</p>
+                </>
+              ) : (
+                <button
+                  onClick={() => bater(false)}
+                  disabled={camera !== 'pronta'}
+                  className={`flex h-14 items-center justify-center gap-2 rounded-2xl text-lg font-bold text-white disabled:opacity-60 ${proximo === 'entrada' ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-brand-500 active:bg-brand-600'}`}
+                >
+                  <Camera className="size-5" /> Tirar selfie e confirmar
+                </button>
+              )}
               <button onClick={() => setConfirmando(false)} className="h-12 rounded-2xl font-semibold text-sand-600 active:bg-sand-100">
                 Cancelar
               </button>
@@ -326,7 +353,7 @@ function Resultado({ r, onFechar }) {
     } else {
       tom = 'bg-emerald-50 text-emerald-800'
       icone = <CheckCircle2 className="size-5 shrink-0" />
-      texto = `${t} registrada às ${hora(r.registrado_em)}${r.semGps ? ' (sem GPS — ative a localização)' : ''}.`
+      texto = `${t} registrada às ${hora(r.registrado_em)}${r.semGps ? ' (sem GPS — ative a localização)' : ''}.${r.semFoto ? ' Sem selfie: o escritório vai conferir.' : ''}`
     }
   }
   return (

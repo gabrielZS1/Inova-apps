@@ -35,3 +35,7 @@ body {
 :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
 
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* campos de data/hora têm largura mínima própria no celular; deixa encolher */
+input[type="date"], input[type="time"], input[type="month"] { min-width: 0; max-width: 100%; }
+img, video { max-width: 100%; }

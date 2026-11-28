@@ -58,7 +58,7 @@ export default function Fornecedores() {
         }
       />
 
-      <div className="mb-4 relative max-w-xs">
+      <div className="relative mb-4 w-full sm:max-w-xs">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sand-400" />
         <input
           value={busca}

@@ -32,6 +32,9 @@ export default function ColaboradorDetalhe() {
     try {
       const paths = c.colaborador_documentos.map((d) => d.storage_path)
       if (paths.length) await supabase.storage.from('documentos').remove(paths)
+      // apaga também as selfies do ponto
+      const { data: selfies } = await supabase.storage.from('selfies').list(c.id, { limit: 1000 })
+      if (selfies?.length) await supabase.storage.from('selfies').remove(selfies.map((s) => `${c.id}/${s.name}`))
       check(await supabase.from('colaboradores').delete().eq('id', id))
       toast('Colaborador excluído')
       nav('/colaboradores')
@@ -246,9 +249,9 @@ function Acesso({ colab }) {
         )}
 
         {temPin && (
-          <div className="mb-4 flex items-center gap-3 rounded-lg bg-sand-50 p-3 text-sm">
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-sand-50 p-3 text-sm">
             <Smartphone className="size-5 shrink-0 text-sand-500" />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-48">
               {acesso.vinculado_em ? (
                 <>
                   <p className="font-medium">Vinculado a: {acesso.aparelho || 'celular'}</p>
@@ -262,13 +265,13 @@ function Acesso({ colab }) {
               )}
             </div>
             {acesso.vinculado_em && (
-              <Button size="sm" variant="secondary" onClick={liberar}>
+              <Button size="sm" variant="secondary" onClick={liberar} className="w-full sm:w-auto">
                 Liberar novo celular
               </Button>
             )}
           </div>
         )}
-        <form onSubmit={salvar} className="flex items-end gap-2">
+        <form onSubmit={salvar} className="flex flex-wrap items-end gap-2">
           <Input label={temPin ? 'Novo PIN' : 'PIN'} inputMode="numeric" pattern="\d{4,6}" maxLength={6} required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="w-32" />
           <Button type="button" variant="secondary" onClick={gerar}>
             Gerar
@@ -281,7 +284,7 @@ function Acesso({ colab }) {
         {pin.length >= 4 && (
           <div className="mt-5 rounded-lg bg-sand-50 p-3">
             <p className="mb-2 text-xs font-medium text-sand-500">Mensagem para enviar no WhatsApp</p>
-            <pre className="whitespace-pre-wrap font-sans text-sm">{mensagem}</pre>
+            <pre className="whitespace-pre-wrap break-words font-sans text-sm">{mensagem}</pre>
             <div className="mt-3 flex gap-2">
               <Button
                 size="sm"
