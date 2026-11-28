@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #fdf3ee;
+  --color-brand-100: #fbe3d7;
+  --color-brand-200: #f6c3ab;
+  --color-brand-300: #f09f78;
+  --color-brand-400: #ec8256;
+  --color-brand-500: #e8683a;
+  --color-brand-600: #d4542a;
+  --color-brand-700: #b04222;
+  --color-brand-800: #8c3720;
+
+  --color-sand-50: #faf9f7;
+  --color-sand-100: #f4f2ee;
+  --color-sand-200: #e8e4dd;
+  --color-sand-300: #d6d0c6;
+  --color-sand-400: #aaa296;
+  --color-sand-500: #7d766b;
+  --color-sand-600: #5f5950;
+  --color-sand-700: #48433c;
+  --color-sand-800: #2f2c27;
+  --color-sand-900: #1e1c19;
+
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-white text-sand-900 antialiased select-none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+input, textarea { @apply select-text; }
+:focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+.tabular { font-variant-numeric: tabular-nums; }
