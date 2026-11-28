@@ -57,6 +57,9 @@ export default function PontoTabela({ registros, mostrarColaborador = true, most
                         <Camera className="size-3" /> ver selfie{comFoto.length > 1 ? 's' : ''}
                       </button>
                     )}
+                    {comFoto.length === 0 && [p.entrada, p.saida].some((r) => r?.selfie === 'expirada') && (
+                      <span className="text-xs text-sand-400">selfie apagada (32 dias)</span>
+                    )}
                     {[p.entrada, p.saida].some((r) => r?.selfie === 'sem_camera') && (
                       <Badge tone="amber">
                         <CameraOff className="size-3" /> sem selfie

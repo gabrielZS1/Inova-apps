@@ -46,13 +46,18 @@ const Selfie = forwardRef(function Selfie({ onEstado, children }, ref) {
     capturar() {
       const v = video.current
       if (!v || !v.videoWidth) return null
-      // recorte quadrado do centro, 480x480, JPEG ~30-50 KB
+      // recorte quadrado do centro, 320x320 — suficiente para reconhecer o rosto.
+      // WebP (~8-12 KB); se o celular não gerar WebP (iPhone antigo), cai para JPEG (~15 KB).
+      const TAM = 320
       const lado = Math.min(v.videoWidth, v.videoHeight)
       const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 480
+      canvas.width = canvas.height = TAM
       const ctx = canvas.getContext('2d')
-      ctx.drawImage(v, (v.videoWidth - lado) / 2, (v.videoHeight - lado) / 2, lado, lado, 0, 0, 480, 480)
-      return canvas.toDataURL('image/jpeg', 0.72).split(',')[1]
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(v, (v.videoWidth - lado) / 2, (v.videoHeight - lado) / 2, lado, lado, 0, 0, TAM, TAM)
+      const webp = canvas.toDataURL('image/webp', 0.6)
+      const url = webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.6)
+      return url.split(',')[1]
     },
   }))
 

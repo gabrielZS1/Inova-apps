@@ -1,5 +1,5 @@
 // Recebe a selfie tirada no app de ponto e guarda no bucket privado "selfies".
-// POST { token, registro_id, foto }  (foto = JPEG em base64, sem o prefixo data:)
+// POST { token, registro_id, foto }  (foto = WebP ou JPEG em base64, sem o prefixo data:)
 // Só aceita se o token for de uma sessão válida e a marcação for do mesmo colaborador.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   if (!token || !UUID.test(token) || !registro_id || !UUID.test(registro_id) || typeof foto !== 'string') {
     return resposta(400, { erro: 'Dados incompletos' })
   }
-  if (foto.length > 700_000) return resposta(413, { erro: 'Foto muito grande' })
+  if (foto.length > 280_000) return resposta(413, { erro: 'Foto muito grande' })
 
   // sessão válida de colaborador ativo
   const { data: sessao } = await supabase
@@ -57,11 +57,13 @@ Deno.serve(async (req) => {
   } catch {
     return resposta(400, { erro: 'Foto inválida' })
   }
-  // confere assinatura JPEG (FF D8 FF)
-  if (bytes.length < 1000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return resposta(400, { erro: 'Foto inválida' })
+  // aceita só JPEG (FF D8 FF) ou WebP (RIFF....WEBP), entre 500 bytes e 200 KB
+  const ehJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+  const ehWebp = String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP'
+  if (bytes.length < 500 || bytes.length > 200_000 || (!ehJpeg && !ehWebp)) return resposta(400, { erro: 'Foto inválida' })
 
-  const path = `${reg.colaborador_id}/${reg.id}.jpg`
-  const up = await supabase.storage.from('selfies').upload(path, bytes, { contentType: 'image/jpeg', upsert: true })
+  const path = `${reg.colaborador_id}/${reg.id}.${ehWebp ? 'webp' : 'jpg'}`
+  const up = await supabase.storage.from('selfies').upload(path, bytes, { contentType: ehWebp ? 'image/webp' : 'image/jpeg', upsert: true })
   if (up.error) return resposta(500, { erro: 'Falha ao guardar a foto' })
 
   await supabase.from('ponto_registros').update({ foto_path: path, selfie: 'ok' }).eq('id', reg.id)
