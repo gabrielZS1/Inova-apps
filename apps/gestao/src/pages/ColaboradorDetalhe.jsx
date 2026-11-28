@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { Link, useParams, useNavigate } from 'react-router'
-import { ArrowLeft, FileText, Upload, Download, Trash2, KeyRound, Smartphone, ShieldCheck, HardHat, Copy } from 'lucide-react'
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router'
+import { ArrowLeft, FileText, Upload, Download, Trash2, KeyRound, Smartphone, ShieldCheck, ShieldAlert, HardHat, Copy } from 'lucide-react'
 import { supabase, check } from '../lib/supabase'
 import { useData } from '../lib/useData'
 import { brl, dataHora, tamanhoArquivo, duracao } from '../lib/format'
@@ -17,7 +17,8 @@ export default function ColaboradorDetalhe() {
   const { id } = useParams()
   const nav = useNavigate()
   const toast = useToast()
-  const [aba, setAba] = useState('dados')
+  const [params] = useSearchParams()
+  const [aba, setAba] = useState(() => params.get('aba') || 'dados')
   const { data: c, loading, error, reload } = useData(
     async () => check(await supabase.from('colaboradores').select('*, colaborador_documentos(*), obra_equipe(obras(id, nome, status))').eq('id', id).single()),
     [id],
@@ -181,10 +182,26 @@ function Acesso({ colab }) {
   const toast = useToast()
   const [pin, setPin] = useState('')
   const [salvando, setSalvando] = useState(false)
-  const { data: temPin, reload } = useData(async () => check(await supabase.rpc('colaborador_tem_pin', { p_colaborador_id: colab.id })), [colab.id])
+  const { data: acesso, reload } = useData(async () => check(await supabase.rpc('colaborador_acesso', { p_colaborador_id: colab.id })), [colab.id])
+  const temPin = acesso?.tem_pin
   const obras = colab.obra_equipe.map((e) => e.obras).filter((o) => o && o.status !== 'concluida')
 
-  const gerar = () => setPin(String(Math.floor(1000 + Math.random() * 9000)))
+  const gerar = () => setPin(String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000))
+
+  const liberar = async () => {
+    if (!confirm(`Liberar ${colab.nome.split(' ')[0]} para entrar em um celular novo? O celular atual é desconectado.`)) return
+    try {
+      check(await supabase.rpc('liberar_aparelho', { p_colaborador_id: colab.id }))
+      toast('Liberado. O próximo celular em que entrar fica vinculado.')
+      reload()
+    } catch (err) {
+      toast(err.message, 'erro')
+    }
+  }
+  const dispensar = async () => {
+    check(await supabase.rpc('dispensar_alerta_aparelho', { p_colaborador_id: colab.id }))
+    reload()
+  }
 
   const salvar = async (e) => {
     e.preventDefault()
@@ -209,9 +226,48 @@ function Acesso({ colab }) {
           <h3 className="font-semibold">{temPin ? 'Acesso liberado' : 'Acesso ainda não liberado'}</h3>
         </div>
         <p className="mb-4 text-sm text-sand-600">
-          O colaborador entra no app de ponto com o <b>CPF</b> ({colab.cpf}) e um <b>PIN</b> de 4 a 6 números.
-          {temPin && ' Definir um PIN novo desconecta o celular antigo.'}
+          O colaborador entra no app de ponto com o <b>CPF</b> ({colab.cpf}) e um <b>PIN</b> de 4 a 6 números. No primeiro acesso, o app fica{' '}
+          <b>preso ao celular dele</b> — com o mesmo CPF e PIN, ninguém entra de outro aparelho.
         </p>
+
+        {acesso?.tentativa_em && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <ShieldAlert className="size-4" /> Tentativa em outro celular
+            </p>
+            <p className="mt-1">
+              Em {dataHora(acesso.tentativa_em)} alguém acertou o CPF e o PIN, mas de outro aparelho ({acesso.tentativa_desc || 'desconhecido'}) e foi bloqueado.
+            </p>
+            <p className="mt-1 text-red-800">Se foi ele trocando de celular, toque em “Liberar novo celular”. Se não, troque o PIN.</p>
+            <button onClick={dispensar} className="mt-2 text-xs font-medium underline">
+              Dispensar aviso
+            </button>
+          </div>
+        )}
+
+        {temPin && (
+          <div className="mb-4 flex items-center gap-3 rounded-lg bg-sand-50 p-3 text-sm">
+            <Smartphone className="size-5 shrink-0 text-sand-500" />
+            <div className="min-w-0 flex-1">
+              {acesso.vinculado_em ? (
+                <>
+                  <p className="font-medium">Vinculado a: {acesso.aparelho || 'celular'}</p>
+                  <p className="text-xs text-sand-500">
+                    desde {dataHora(acesso.vinculado_em)}
+                    {acesso.ultimo_uso && ` · último uso ${dataHora(acesso.ultimo_uso)}`}
+                  </p>
+                </>
+              ) : (
+                <p className="text-sand-600">Ainda não entrou em nenhum celular.</p>
+              )}
+            </div>
+            {acesso.vinculado_em && (
+              <Button size="sm" variant="secondary" onClick={liberar}>
+                Liberar novo celular
+              </Button>
+            )}
+          </div>
+        )}
         <form onSubmit={salvar} className="flex items-end gap-2">
           <Input label={temPin ? 'Novo PIN' : 'PIN'} inputMode="numeric" pattern="\d{4,6}" maxLength={6} required value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="w-32" />
           <Button type="button" variant="secondary" onClick={gerar}>

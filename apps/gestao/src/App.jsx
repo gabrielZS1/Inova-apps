@@ -11,6 +11,9 @@ import Colaboradores from './pages/Colaboradores'
 import ColaboradorDetalhe from './pages/ColaboradorDetalhe'
 import Ponto from './pages/Ponto'
 import Clientes from './pages/Clientes'
+import Fornecedores from './pages/Fornecedores'
+import Agenda from './pages/Agenda'
+import Mais from './pages/Mais'
 
 export default function App() {
   const { session, isAdmin, loading } = useAuth()
@@ -40,6 +43,9 @@ export default function App() {
         <Route path="colaboradores/:id" element={<ColaboradorDetalhe />} />
         <Route path="ponto" element={<Ponto />} />
         <Route path="clientes" element={<Clientes />} />
+        <Route path="fornecedores" element={<Fornecedores />} />
+        <Route path="agenda" element={<Agenda />} />
+        <Route path="mais" element={<Mais />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

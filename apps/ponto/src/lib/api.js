@@ -30,8 +30,28 @@ async function rpc(nome, args) {
 // ---------- sessão ----------
 export const getSessao = () => JSON.parse(localStorage.getItem(K_SESSAO) || 'null')
 
+// Identificador deste celular. Fica guardado mesmo depois de sair do app,
+// e o servidor prende o acesso do colaborador ao primeiro celular usado.
+const K_APARELHO = 'inova-ponto:aparelho'
+function aparelhoId() {
+  let id = localStorage.getItem(K_APARELHO)
+  if (!id) {
+    id = crypto.randomUUID()
+    localStorage.setItem(K_APARELHO, id)
+  }
+  return id
+}
+function aparelhoDesc() {
+  const ua = navigator.userAgent
+  const so = /iphone/i.test(ua) ? 'iPhone' : /ipad/i.test(ua) ? 'iPad' : /android/i.test(ua) ? (ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\sBuild|\))/)?.[1] || 'Android') : /windows/i.test(ua) ? 'Computador Windows' : /mac/i.test(ua) ? 'Mac' : 'Outro aparelho'
+  const nav = /edg/i.test(ua) ? 'Edge' : /samsungbrowser/i.test(ua) ? 'Samsung Internet' : /crios|chrome/i.test(ua) ? 'Chrome' : /safari/i.test(ua) ? 'Safari' : 'navegador'
+  const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ' (app instalado)' : ''
+  return `${so} · ${nav}${instalado}`
+}
+
 export async function login(cpf, pin) {
-  const s = await rpc('ponto_login', { p_cpf: cpf, p_pin: pin })
+  const s = await rpc('ponto_login', { p_cpf: cpf, p_pin: pin, p_aparelho: aparelhoId(), p_aparelho_desc: aparelhoDesc() })
+  if (s?.erro) throw new Error(s.erro)
   localStorage.setItem(K_SESSAO, JSON.stringify(s))
   return s
 }

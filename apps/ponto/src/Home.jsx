@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { LogOut, MapPin, PackageX, WifiOff, Loader2, CheckCircle2, AlertTriangle, X, ChevronDown, CloudUpload } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { LogOut, LogOut as LogOutIcon, LogIn, MapPin, PackageX, WifiOff, Loader2, CheckCircle2, AlertTriangle, X, ChevronDown, CloudUpload } from 'lucide-react'
 import {
   carregar, registrar, sincronizar, getFila, reportarFalta, pegarLocalizacao, distancia, logout, SessaoInvalida, SemInternet,
 } from './lib/api'
@@ -19,6 +19,8 @@ export default function Home({ sessao, onSair }) {
   const [falta, setFalta] = useState(false)
   const [agora, setAgora] = useState(() => new Date())
   const [fila, setFila] = useState(getFila().length)
+  const [confirmando, setConfirmando] = useState(false)
+  const gpsRef = useRef(null)
 
   const sair = useCallback(() => {
     logout()
@@ -72,11 +74,21 @@ export default function Home({ sessao, onSair }) {
   const ultimo = hoje.at(-1)
   const proximo = ultimo?.tipo === 'entrada' ? 'saida' : 'entrada'
 
+  // 1º toque: abre a pergunta de confirmação e já começa a buscar o GPS
+  const pedirConfirmacao = () => {
+    if (!obra) return
+    setResultado(null)
+    gpsRef.current = pegarLocalizacao()
+    setConfirmando(true)
+  }
+
   const bater = async () => {
     if (!obra) return
+    setConfirmando(false)
     setBatendo(true)
     setResultado(null)
-    const p = await pegarLocalizacao()
+    const p = await (gpsRef.current ?? pegarLocalizacao())
+    gpsRef.current = null
     if (p) setPos(p)
     try {
       const r = await registrar({ obraId: obra.id, tipo: proximo, pos: p })
@@ -177,7 +189,7 @@ export default function Home({ sessao, onSair }) {
               {/* Botão */}
               <div className="my-6 flex justify-center">
                 <button
-                  onClick={bater}
+                  onClick={pedirConfirmacao}
                   disabled={batendo || !obra}
                   className={`relative grid size-56 place-items-center rounded-full text-white shadow-lg transition-transform active:scale-95 disabled:opacity-70 ${
                     proximo === 'entrada' ? 'bg-emerald-600 shadow-emerald-600/30' : 'bg-brand-500 shadow-brand-500/30'
@@ -249,6 +261,43 @@ export default function Home({ sessao, onSair }) {
       </main>
 
       {falta && obra && <FaltaMaterial obras={obras} obraInicial={obra.id} onFechar={() => setFalta(false)} />}
+
+      {confirmando && obra && (
+        <div className="fixed inset-0 z-50 flex items-end bg-sand-900/50 sm:items-center sm:justify-center" onClick={() => setConfirmando(false)}>
+          <div
+            role="alertdialog"
+            aria-labelledby="confirma-titulo"
+            className="w-full rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:max-w-sm sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`mx-auto mb-4 grid size-16 place-items-center rounded-full ${proximo === 'entrada' ? 'bg-emerald-100 text-emerald-700' : 'bg-brand-100 text-brand-600'}`}>
+              {proximo === 'entrada' ? <LogIn className="size-8" /> : <LogOutIcon className="size-8" />}
+            </div>
+            <h2 id="confirma-titulo" className="text-center text-2xl font-bold">
+              Deseja confirmar sua {proximo === 'entrada' ? 'entrada' : 'saída'}?
+            </h2>
+            <div className="mt-4 rounded-2xl bg-sand-50 p-4 text-center">
+              <p className="text-4xl font-bold tabular">{agora.toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}</p>
+              <p className="mt-1 flex items-center justify-center gap-1.5 text-sand-600">
+                <MapPin className="size-4 text-brand-500" /> {obra.nome}
+              </p>
+              {longe && <p className="mt-2 text-sm font-medium text-amber-700">Atenção: você parece estar longe da obra.</p>}
+            </div>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                autoFocus
+                onClick={bater}
+                className={`h-14 rounded-2xl text-lg font-bold text-white ${proximo === 'entrada' ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-brand-500 active:bg-brand-600'}`}
+              >
+                Sim, confirmar {proximo === 'entrada' ? 'entrada' : 'saída'}
+              </button>
+              <button onClick={() => setConfirmando(false)} className="h-12 rounded-2xl font-semibold text-sand-600 active:bg-sand-100">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

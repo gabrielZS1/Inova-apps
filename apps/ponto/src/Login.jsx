@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Delete, Loader2 } from 'lucide-react'
 import { login, SemInternet } from './lib/api'
 import { BannerInstalar } from './components/Instalar'
+import { ehIOS, estaInstalado } from './lib/install'
 
 const fmtCpf = (v) =>
   v.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
@@ -14,6 +15,7 @@ export default function Login({ onEntrar }) {
   const [carregando, setCarregando] = useState(false)
 
   const digitos = etapa === 'cpf' ? cpf : pin
+  const iphoneNoNavegador = ehIOS() && !estaInstalado()
   const max = etapa === 'cpf' ? 11 : 6
 
   const tecla = (t) => {
@@ -64,7 +66,12 @@ export default function Login({ onEntrar }) {
             </div>
           )}
         </div>
-        <p className="h-6 text-center text-sm font-medium text-red-600">{erro}</p>
+        <p className="min-h-6 text-center text-sm font-medium text-red-600">{erro}</p>
+        {iphoneNoNavegador && (
+          <p className="mt-2 rounded-xl bg-amber-50 px-4 py-3 text-center text-sm text-amber-900">
+            <b>No iPhone, instale o app antes de entrar</b> (botão Instalar lá em cima). Seu acesso fica preso ao primeiro lugar onde você entrar.
+          </p>
+        )}
 
         <div className="mt-auto grid w-full max-w-xs grid-cols-3 gap-3">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => (

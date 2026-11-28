@@ -1,5 +1,5 @@
-import { NavLink, Outlet } from 'react-router'
-import { LayoutDashboard, HardHat, Users, Clock, Contact, LogOut, Download } from 'lucide-react'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { LayoutDashboard, HardHat, Users, Clock, Contact, LogOut, Download, CalendarDays, Truck, Menu } from 'lucide-react'
 import { BotaoInstalar } from './Instalar'
 import { supabase } from '../lib/supabase'
 import { cx } from './ui'
@@ -7,12 +7,26 @@ import { cx } from './ui'
 const itens = [
   { to: '/', label: 'Início', icon: LayoutDashboard, end: true },
   { to: '/obras', label: 'Obras', icon: HardHat },
+  { to: '/agenda', label: 'Agenda', icon: CalendarDays },
   { to: '/colaboradores', label: 'Equipe', icon: Users },
   { to: '/ponto', label: 'Ponto', icon: Clock },
   { to: '/clientes', label: 'Clientes', icon: Contact },
+  { to: '/fornecedores', label: 'Fornecedores', icon: Truck },
 ]
 
+// no celular: 4 atalhos + "Mais"
+const itensCelular = [
+  itens[0],
+  itens[1],
+  itens[2],
+  itens[4],
+  { to: '/mais', label: 'Mais', icon: Menu, ativoEm: ['/mais', '/colaboradores', '/clientes', '/fornecedores'] },
+]
+
+export const itensMais = [itens[3], itens[5], itens[6]]
+
 export default function Layout() {
+  const { pathname } = useLocation()
   return (
     <div className="min-h-dvh lg:pl-60">
       {/* Barra lateral (desktop) */}
@@ -74,13 +88,16 @@ export default function Layout() {
 
       {/* Navegação inferior (celular) */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-sand-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {itens.map((i) => (
+        {itensCelular.map((i) => (
           <NavLink
             key={i.to}
             to={i.to}
             end={i.end}
             className={({ isActive }) =>
-              cx('flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', isActive ? 'text-brand-600' : 'text-sand-500')
+              cx(
+                'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium',
+                isActive || i.ativoEm?.some((p) => pathname.startsWith(p)) ? 'text-brand-600' : 'text-sand-500',
+              )
             }
           >
             <i.icon className="size-5" />

@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
-import { HardHat, Users, PackageX, Clock, MapPinOff, ChevronRight } from 'lucide-react'
+import { HardHat, Users, PackageX, Clock, MapPinOff, ChevronRight, ShieldAlert } from 'lucide-react'
 import { supabase, check } from '../lib/supabase'
 import { useData } from '../lib/useData'
 import { agruparPorDia } from '../lib/ponto'
-import { hora, data, duracao } from '../lib/format'
+import { hora, data, duracao, dataHora, diaSP, hojeSP, TZ } from '../lib/format'
+import { TIPOS_AGENDA } from '../lib/agenda'
 import { Card, Stat, Loading, ErrorBox, Badge, Avatar, Empty } from '../components/ui'
 
 async function carregar() {
@@ -25,7 +26,21 @@ async function carregar() {
       .order('registrado_em'),
   ])
   ;[obras, colabs, lembretes, registros].forEach(check)
-  return { obrasAtivas: obras.count, colabsAtivos: colabs.count, lembretes: lembretes.data, registros: registros.data }
+  const [agenda, alertas] = await Promise.all([
+    supabase
+      .from('compromissos')
+      .select('*, obras(id, nome, endereco), clientes(id, nome, telefone), fornecedores(id, nome, telefone)')
+      .eq('concluido', false)
+      .gte('inicio', inicioHoje.toISOString())
+      .lt('inicio', new Date(inicioHoje.getTime() + 8 * 864e5).toISOString())
+      .order('inicio')
+      .limit(6),
+    supabase.rpc('alertas_aparelho'),
+  ])
+  return {
+    obrasAtivas: obras.count, colabsAtivos: colabs.count, lembretes: lembretes.data, registros: registros.data,
+    agenda: check(agenda), alertas: check(alertas),
+  }
 }
 
 const ordemPrioridade = { alta: 0, normal: 1, baixa: 2 }
@@ -57,6 +72,55 @@ export default function Dashboard() {
         <Stat label="Materiais faltando" value={materiais.length} icon={PackageX} tone="amber" />
         <Stat label="Colaboradores ativos" value={d.colabsAtivos} icon={Users} tone="blue" />
       </div>
+
+      {d.alertas.map((a) => (
+        <Link
+          key={a.colaborador_id}
+          to={`/colaboradores/${a.colaborador_id}?aba=acesso`}
+          className="mb-4 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 hover:bg-red-100"
+        >
+          <ShieldAlert className="size-5 shrink-0 text-red-600" />
+          <span className="flex-1">
+            Tentaram entrar no ponto de <b>{a.nome}</b> em <b>outro celular</b> em {dataHora(a.em)}. Toque para ver.
+          </span>
+          <ChevronRight className="size-4" />
+        </Link>
+      ))}
+
+      <Card className="mb-6">
+        <div className="flex items-center justify-between border-b border-sand-200 px-5 py-4">
+          <h2 className="font-semibold">Próximos compromissos</h2>
+          <Link to="/agenda" className="text-sm font-medium text-brand-600 hover:underline">
+            Abrir agenda
+          </Link>
+        </div>
+        {d.agenda.length === 0 ? (
+          <p className="px-5 py-6 text-center text-sm text-sand-500">Nada marcado para os próximos 7 dias.</p>
+        ) : (
+          <ul className="divide-y divide-sand-100">
+            {d.agenda.map((c) => (
+              <li key={c.id}>
+                <Link to="/agenda" className="flex items-center gap-3 px-5 py-3 hover:bg-sand-50">
+                  <div className="w-14 shrink-0 text-center">
+                    <p className="text-xs font-medium uppercase text-sand-500">{diaSP(c.inicio) === hojeSP() ? 'Hoje' : new Date(c.inicio).toLocaleDateString('pt-BR', { weekday: 'short', timeZone: TZ }).replace('.', '')}</p>
+                    <p className="font-semibold tabular">{hora(c.inicio)}</p>
+                  </div>
+                  <span className={`h-9 w-1 shrink-0 rounded-full ${TIPOS_AGENDA[c.tipo].cor}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{c.titulo}</p>
+                    <p className="truncate text-sm text-sand-500">
+                      {TIPOS_AGENDA[c.tipo].label}
+                      {c.obras && ` · ${c.obras.nome}`}
+                      {c.clientes && ` · ${c.clientes.nome}`}
+                    </p>
+                  </div>
+                  <ChevronRight className="size-4 text-sand-400" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">

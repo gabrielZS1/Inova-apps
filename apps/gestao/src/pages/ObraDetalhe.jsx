@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router'
 import {
-  ArrowLeft, Pencil, Trash2, Plus, PackageX, ListTodo, Bell, Check, Smartphone, UserPlus, X, MapPin, Calendar, Wallet,
+  ArrowLeft, Pencil, Trash2, Plus, PackageX, ListTodo, Bell, Check, Smartphone, UserPlus, X, MapPin, Calendar, Wallet, MessageCircle,
 } from 'lucide-react'
 import { supabase, check } from '../lib/supabase'
 import { useData } from '../lib/useData'
@@ -9,6 +9,7 @@ import { brl, data, dataHora } from '../lib/format'
 import { PageHeader, Button, Card, Badge, Loading, ErrorBox, Empty, Tabs, Avatar, Input, Select, cx } from '../components/ui'
 import { useToast } from '../components/toast'
 import PontoTabela from '../components/PontoTabela'
+import PedirMaterial from '../components/PedirMaterial'
 import ObraForm, { STATUS_OBRA } from './ObraForm'
 
 const TIPOS = {
@@ -146,6 +147,8 @@ function Lembretes({ obra, reload }) {
   const [prazo, setPrazo] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [verConcluidos, setVerConcluidos] = useState(false)
+  const [pedir, setPedir] = useState(false)
+  const materiaisPend = obra.obra_lembretes.filter((l) => !l.concluido && l.tipo === 'material')
 
   const ordem = { alta: 0, normal: 1, baixa: 2 }
   const pendentes = obra.obra_lembretes.filter((l) => !l.concluido).sort((a, b) => ordem[a.prioridade] - ordem[b.prioridade] || new Date(b.created_at) - new Date(a.created_at))
@@ -234,6 +237,17 @@ function Lembretes({ obra, reload }) {
       </Card>
 
       <div className="lg:col-span-3">
+        {materiaisPend.length > 0 && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+            <p className="text-sm text-amber-900">
+              <b>{materiaisPend.length}</b> material(is) faltando nesta obra
+            </p>
+            <Button size="sm" variant="secondary" onClick={() => setPedir(true)}>
+              <MessageCircle className="size-4 text-emerald-600" /> Pedir ao fornecedor
+            </Button>
+          </div>
+        )}
+        {pedir && <PedirMaterial obra={obra} materiais={materiaisPend} onClose={() => setPedir(false)} />}
         <Card>
           {pendentes.length === 0 ? (
             <Empty icon={Check} title="Tudo em dia nesta obra" text="Materiais faltantes avisados pela equipe no app de ponto também aparecem aqui." />
